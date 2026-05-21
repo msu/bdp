@@ -14,17 +14,17 @@ It is designed to complement the [MTMC-16](https://mtmc.cs.montana.edu) as a sim
 ## Register conventions
 
 - `A` - accumulator: destination of RMATH/RLOGIC; tested by JZ/JP/JN; result register for WINT/RINT/RAND
-- `B`, `C` - general purpose, but PLOT uses as x and y coordinates (masked to 4 bits)
-- `D` - general purpose, but PLOT uses as color
+- `B`, `C` - general purpose, `PLOT` instruction uses as x and y coordinates (masked to 4 bits)
+- `D` - general purpose, `PLOT` instruction uses as color
 
 # Instruction Set
 
-* Top nibble is the instruction type
+* Top 4-bit nibble is the instruction type
 * Bottom nibble is op code or args
-* The MSB of the top nibble distinguishes single-word (0xxx) from double-word (1xxx) instructions
-* The assembler uses unified `MOV dest, src` syntax (Intel order): 
+* The Most Significant Bit (MSB) of the top nibble distinguishes single-word (0xxx) from double-word (1xxx) instructions
+* The assembler uses a unified `MOV dest, src` x86-style syntax (Intel order): 
   * Brackets mean memory access
-  * Bare names/numbers are immediate
+  * Bare names/numbers are immediate values
 
 | Type   | Top  | Op   | Assembly form  | Size   | Description                                                       |
 |--------|------|------|----------------|--------|-------------------------------------------------------------------|
@@ -109,13 +109,16 @@ Clicking a hole flips the corresponding bit.
 
 You can load the program into memory using the "Load Card" button below the card.
 
+Note that this is not how punch card programming worked in the era we mostly think of: only very early punch card
+systems used raw binary encodings.
+
 ## Assembly
 
 The ASM tab is a plain text editor that runs through a two-pass assembler. 
 
-Click `ASSEMBLE & LOAD` to assemble the source & load it into memory starting at `0x00`. A
+Click `ASSEMBLE & LOAD` to assemble the source & load In it into memory starting at `0x00`. A
 
-n EXAMPLES dropdown ships several short programs (random pixels, count loop, color sweep, JSR demo, indirect array sum, XOR moire).
+The EXAMPLES dropdown ships several short programs (random pixels, count loop, color sweep, JSR demo, indirect array sum, XOR moire).
 
 ### ASM Guide
 
@@ -149,7 +152,7 @@ Numeric literals can be decimal, `0x`-prefixed hex or `0b`-prefixed binary.
 
 ### Assembler directives
 
-* `label:` defines a label at the current address (no `.org` -- the assembler emits sequentially starting at `0x00`, with data after code)
+* `label:` defines a label at the current address
 * `SW value [, value ...]` emits one raw byte per value (decimal, hex, binary, char, or a label)
 * `;` starts a comment to end of line
 
@@ -159,7 +162,11 @@ Labels are resolved during pass 2, so forward references (e.g. `JMP done` before
 
 ByteTran is a Fortran-flavored high level language that compiles to BDP-1 assembly. It is uppercase, integer-only & whitespace-sensitive.
 
-The ByteTran tab has a source editor on top and a read-only view of the generated assembly underneath that updates on every keystroke -- a deliberate teaching aid for watching HLL constructs translate into instructions. Click **`COMPILE & LOAD`** to assemble that output and run it.
+The ByteTran tab has a source editor on top and a read-only view of the generated assembly underneath that updates on every keystroke.
+
+This shows how high level language constructs translate into assembly instructions. 
+
+Click **`COMPILE & LOAD`** to assemble that output and run it.
 
 ### Grammar
 

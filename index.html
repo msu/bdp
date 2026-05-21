@@ -128,6 +128,17 @@
     padding: 0 4px;
   }
   .panel-title-link:hover { text-decoration: underline; }
+  .header-readme {
+    display: none;
+    align-self: center;
+    margin-left: auto;
+    padding: 0 16px;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.85);
+    text-decoration: none;
+    letter-spacing: 0.04em;
+  }
+  .header-readme:hover { text-decoration: underline; }
 
   /* ---------- Toolbar ---------- */
   .toolbar {
@@ -656,6 +667,8 @@
     .fill { flex: 0 0 auto; }
     .header-title { font-size: 20px; padding: 6px 12px; }
     .header-sub { font-size: 13px; }
+    .header-readme { display: inline-block; }
+    .panel-title .panel-title-link { display: none; }
     .toolbar { gap: 4px; }
     .toolbar button { min-width: 0; padding: 3px 8px; }
     .screen-wrap { padding: 6px; }
@@ -690,6 +703,7 @@
     <div class="header">
       <div class="logo-msu"><span>m</span><span>s</span><span>u</span></div>
       <div class="header-title">BDP-1<span class="header-sub">Byte Data Processor</span></div>
+      <a class="header-readme" href="https://github.com/msu/bdp/blob/master/README.md" target="_blank" rel="noopener">README</a>
     </div>
     <div class="toolbar">
       <select id="speed">
@@ -1238,9 +1252,15 @@ function refresh() {
   drawScreen();
 
   // Scroll PC row into view when it moves outside the visible window.
+  // Scroll only the memory container, not the page — on mobile the body is
+  // scrollable and scrollIntoView would yank the whole view down to memory.
   if (state.pc !== lastPCShown) {
     lastPCShown = state.pc;
-    memRows[state.pc].row.scrollIntoView({block: 'nearest'});
+    const row = memRows[state.pc].row;
+    const cRect = memRoot.getBoundingClientRect();
+    const rRect = row.getBoundingClientRect();
+    if (rRect.top < cRect.top) memRoot.scrollTop += rRect.top - cRect.top;
+    else if (rRect.bottom > cRect.bottom) memRoot.scrollTop += rRect.bottom - cRect.bottom;
   }
 
   statusLabel.className = 'status';
