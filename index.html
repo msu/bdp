@@ -1925,18 +1925,21 @@ document.getElementById('cheat-sheet').innerHTML = `
 //   write       = 'WRITE' expr
 //   do_while    = 'DO' 'WHILE' expr { statement } 'END'
 //   if          = 'IF' expr { statement } [ 'ELSE' { statement } ] 'END'
-//   expr        = 'READ' | primary [ ('+'|'-'|'>='|'==') primary ]
+//   expr        = 'READ' | primary [ ('+'|'-'|cmp_op) primary ]
+//   cmp_op      = '>=' | '<=' | '==' | '!=' | '>' | '<'
 //   primary     = IDENT | NUMBER | 'TRUE' | 'FALSE'
-//   comment     = '!' to end of line
+//   comment     = '!' to end of line (but '!=' is the not-equal operator)
 
 const BT_KEYWORDS = new Set(['IF','ELSE','END','DO','WHILE','READ','WRITE','TRUE','FALSE']);
+const BT_CMP_OPS = ['>=', '<=', '==', '!=', '>', '<'];
 // Variables compile to memory labels prefixed with V_ so they can never
 // collide with register names (A/B/C/D) or other assembly mnemonics.
 const varLabel = (name) => 'V_' + name;
 
 function btTokenize(src) {
-  src = src.replace(/!.*/g, '');
-  const re = />=|==|[A-Z][A-Z0-9]*|-?\d+|[=+\-]/g;
+  // '!' starts a comment, but '!=' is an operator — keep it.
+  src = src.replace(/!(?!=).*/g, '');
+  const re = />=|<=|==|!=|>|<|[A-Z][A-Z0-9]*|-?\d+|[=+\-]/g;
   return src.match(re) || [];
 }
 
@@ -1994,7 +1997,7 @@ function btParse(src) {
     if (match('READ')) { take(); return {kind: 'read'}; }
     // additive [ comparison additive ]
     const lhs = parseAdditive();
-    if (match('>=') || match('==')) {
+    if (BT_CMP_OPS.includes(peek())) {
       const op = take();
       const rhs = parseAdditive();
       return {kind: 'cmp', op, lhs, rhs};
@@ -2061,28 +2064,30 @@ function btCompile(src) {
       return;
     }
     if (e.kind === 'cmp') {
-      // Compute lhs - rhs in A, then collapse to 1 (true) or 0 (false).
-      // BDP-1: JP is strictly positive; ==0 needs JZ. So '>=' jumps on either JP or JZ.
+      // Compute lhs - rhs in A (8-bit, signed for comparison), then collapse to 1/0.
+      // BDP-1 flags: JZ (==0), JP (strictly positive), JN (sign bit set).
       if (e.rhs.kind === 'var' || e.rhs.kind === 'num') {
-        // Simple rhs — fold into a SUB A, [label]
         emitExpr(e.lhs);
         emit('        SUB A, [' + operandLabel(e.rhs) + ']');
       } else {
-        // rhs is itself an additive expression — stash it in a temp cell first.
         emitExpr(e.rhs);
         const tmp = nextTmp();
         emit('        MOV [' + tmp + '], A');
         emitExpr(e.lhs);
         emit('        SUB A, [' + tmp + ']');
       }
+      const trueJumps = {
+        '>=': ['JP', 'JZ'],
+        '>':  ['JP'],
+        '==': ['JZ'],
+        '!=': ['JP', 'JN'],
+        '<':  ['JN'],
+        '<=': ['JN', 'JZ'],
+      }[e.op];
+      if (!trueJumps) throw new Error('unknown comparison op: ' + e.op);
       const tLab = newLabel('true');
       const eLab = newLabel('end');
-      if (e.op === '>=') {
-        emit('        JP ' + tLab);
-        emit('        JZ ' + tLab);
-      } else /* == */ {
-        emit('        JZ ' + tLab);
-      }
+      for (const j of trueJumps) emit('        ' + j + ' ' + tLab);
       emit('        MOV A, [' + numLabel(0) + ']');
       emit('        JMP ' + eLab);
       emit(tLab + ':');
@@ -2237,7 +2242,8 @@ ELSE
 END</pre>
   <h4>Expressions</h4>
   <p><code>READ</code>, <code>a + b</code>, <code>a - b</code> (no nesting),<br>
-     <code>a &gt;= b</code>, <code>a == b</code>, identifiers, numbers, <code>TRUE</code>, <code>FALSE</code>.</p>
+     <code>a &gt; b</code>, <code>a &gt;= b</code>, <code>a &lt; b</code>, <code>a &lt;= b</code>, <code>a == b</code>, <code>a != b</code>,<br>
+     identifiers, numbers, <code>TRUE</code>, <code>FALSE</code>.</p>
   <h4>Comments</h4>
   <p><code>! to end of line</code></p>
   <h4>Notes</h4>
