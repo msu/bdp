@@ -337,7 +337,13 @@
 
   /* ---------- Program editor ---------- */
   textarea#program {
+    flex: 1;
+    min-height: 0;
+    resize: none;
     width: 100%;
+    white-space: pre;
+    overflow-wrap: normal;
+    overflow-x: auto;
     box-sizing: border-box;
     background: #fff;
     color: #111;
@@ -467,6 +473,7 @@
     max-width: 22em;
     overflow: auto;
   }
+  .asm-help { min-width: 13em; max-width: 15em; }
   .hll-help h4 {
     margin: 6px 0 2px;
     font-size: 10px;
@@ -490,7 +497,7 @@
 
   ::selection { background: #ffd84d; color: #000; }
 
-  /* Narrow desktop: hide the ByteTran guide so the editor has room. */
+  /* Narrow desktop: hide the ASM and ByteTran guides so the editor has room. */
   @media (min-width: 901px) and (max-width: 1200px) {
     .hll-help { display: none; }
     .hll-body { grid-template-columns: 1fr; }
@@ -598,7 +605,8 @@
       </div>
 
       <!-- ASM mode -->
-      <div class="panel-body tab-body" data-tab="asm">
+      <div class="tab-body hll-body" data-tab="asm">
+        <div class="hll-edit">
         <textarea id="program" spellcheck="false"></textarea>
         <div class="ed-controls">
           <button id="btn-assemble">ASSEMBLE &amp; LOAD</button>
@@ -613,6 +621,8 @@
           </select>
         </div>
         <div class="err" id="asm-err"></div>
+        </div>
+        <div class="hll-help asm-help" id="asm-help"></div>
       </div>
 
       <!-- REF mode: instruction reference for hand coding in memory -->
@@ -1945,6 +1955,31 @@ END</pre>
   <p>Each variable becomes a memory cell. Loop condition <code>== 0</code> is false; non-zero is true.</p>
 `;
 
+document.getElementById('asm-help').innerHTML = `
+  <h4>ASM</h4>
+  <p>One instruction per line. Case does not matter.</p>
+  <h4>Line</h4>
+  <pre>label: OP dst, src</pre>
+  <p><code>;</code> starts a comment.</p>
+  <h4>Operands</h4>
+  <p><code>A</code> <code>B</code> <code>C</code> <code>D</code>: a register<br>
+     <code>5</code>, <code>0x2A</code>, <code>0b101</code>, <code>'X'</code>: a number<br>
+     <code>[count]</code>, <code>[42]</code>: the byte at that address<br>
+     <code>[B]</code>: the byte at the address in B</p>
+  <h4>Example</h4>
+  <pre>  MOV A, 5
+  MOV B, [count]
+  ADD A, B
+  MOV [count], A
+  WINT
+  HALT
+count: SW 0</pre>
+  <h4>Notes</h4>
+  <p>Math and logic on two registers put the result in A.
+     Jumps test A. <code>SW</code> puts raw bytes in memory.
+     Tab completes a word. The REF tab lists every instruction.</p>
+`;
+
 // ============================================================
 // AUTOCOMPLETE
 // ============================================================
@@ -1970,8 +2005,7 @@ function autocomplete(ta, words) {
     }
     div.style.position = 'absolute';
     div.style.visibility = 'hidden';
-    div.style.whiteSpace = 'pre-wrap';
-    div.style.overflowWrap = 'break-word';
+    div.style.overflowWrap = cs.overflowWrap;
     div.textContent = ta.value.slice(0, ta.selectionStart);
     const mark = document.createElement('span');
     mark.textContent = '​';
