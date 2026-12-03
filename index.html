@@ -408,6 +408,7 @@
   }
   .ref-table td { padding: 1px 8px 1px 0; vertical-align: top; }
   .ref-table td.bits, .ref-table td.asm { white-space: nowrap; }
+  .ref-table tr.byte2 td { color: #888; }
   .ref-table tr.grp td {
     padding-top: 8px;
     font-size: 10px;
@@ -597,15 +598,15 @@
       <div class="panel-title">
         PROGRAM
         <span class="tabs">
-          <button class="tab" data-tab="ref">REF</button>
-          <button class="tab active" data-tab="asm">ASM</button>
+          <button class="tab active" data-tab="ref">INSTRUCTIONS</button>
+          <button class="tab" data-tab="asm">ASM</button>
           <button class="tab" data-tab="hll">ByteTran</button>
         </span>
         <a class="panel-title-link" href="https://github.com/msu/bdp/blob/master/README.md" target="_blank" rel="noopener">README</a>
       </div>
 
       <!-- ASM mode -->
-      <div class="tab-body hll-body" data-tab="asm">
+      <div class="tab-body hll-body" data-tab="asm" hidden>
         <div class="hll-edit">
         <textarea id="program" spellcheck="false"></textarea>
         <div class="ed-controls">
@@ -626,7 +627,7 @@
       </div>
 
       <!-- REF mode: instruction reference for hand coding in memory -->
-      <div class="tab-body ref-body" data-tab="ref" hidden>
+      <div class="tab-body ref-body" data-tab="ref">
         <p class="ref-key">Register codes in R, S, D, P: 00 = A, 01 = B, 10 = C, 11 = D. ad = address, n = number.</p>
         <table class="ref-table">
           <tr><th>Binary</th><th>Instruction</th><th>Explanation</th></tr>
@@ -660,25 +661,42 @@
           <tr><td class="bits">0111 11RR</td><td class="asm">SHL A, R</td><td>Move the bits of A left by R places. Each place doubles A.</td></tr>
           <tr class="grp"><td colspan="3">Load and store (2 bytes)</td></tr>
           <tr><td class="bits">1000 00RR</td><td class="asm">MOV R, [ad]</td><td>Copy the byte at address ad into R.</td></tr>
+          <tr class="byte2"><td class="bits">xxxx xxxx</td><td></td><td></td></tr>
           <tr><td class="bits">1000 01RR</td><td class="asm">MOV R, n</td><td>Put the number n into R.</td></tr>
+          <tr class="byte2"><td class="bits">xxxx xxxx</td><td></td><td></td></tr>
           <tr><td class="bits">1000 10RR</td><td class="asm">MOV [ad], R</td><td>Copy R into the byte at address ad.</td></tr>
+          <tr class="byte2"><td class="bits">xxxx xxxx</td><td></td><td></td></tr>
           <tr class="grp"><td colspan="3">Math with memory (2 bytes)</td></tr>
           <tr><td class="bits">1001 00RR</td><td class="asm">ADD R, [ad]</td><td>Add the byte at address ad to R.</td></tr>
+          <tr class="byte2"><td class="bits">xxxx xxxx</td><td></td><td></td></tr>
           <tr><td class="bits">1001 01RR</td><td class="asm">SUB R, [ad]</td><td>Subtract the byte at address ad from R.</td></tr>
+          <tr class="byte2"><td class="bits">xxxx xxxx</td><td></td><td></td></tr>
           <tr><td class="bits">1001 10RR</td><td class="asm">MUL R, [ad]</td><td>Multiply R by the byte at address ad.</td></tr>
+          <tr class="byte2"><td class="bits">xxxx xxxx</td><td></td><td></td></tr>
           <tr><td class="bits">1001 11RR</td><td class="asm">DIV R, [ad]</td><td>Divide R by the byte at address ad. Divide by 0 gives 0.</td></tr>
+          <tr class="byte2"><td class="bits">xxxx xxxx</td><td></td><td></td></tr>
           <tr class="grp"><td colspan="3">Jumps (2 bytes)</td></tr>
           <tr><td class="bits">1010 0000</td><td class="asm">JMP ad</td><td>Go to address ad.</td></tr>
+          <tr class="byte2"><td class="bits">xxxx xxxx</td><td></td><td></td></tr>
           <tr><td class="bits">1010 0001</td><td class="asm">JZ ad</td><td>Go to address ad if A is 0.</td></tr>
+          <tr class="byte2"><td class="bits">xxxx xxxx</td><td></td><td></td></tr>
           <tr><td class="bits">1010 0010</td><td class="asm">JP ad</td><td>Go to address ad if A is positive (1 to 127).</td></tr>
+          <tr class="byte2"><td class="bits">xxxx xxxx</td><td></td><td></td></tr>
           <tr><td class="bits">1010 0011</td><td class="asm">JN ad</td><td>Go to address ad if A is negative (128 to 255).</td></tr>
+          <tr class="byte2"><td class="bits">xxxx xxxx</td><td></td><td></td></tr>
           <tr><td class="bits">1010 0100</td><td class="asm">JSR ad</td><td>Call a subroutine. Save the return address at ad. Go to ad + 1.</td></tr>
+          <tr class="byte2"><td class="bits">xxxx xxxx</td><td></td><td></td></tr>
           <tr><td class="bits">1010 0101</td><td class="asm">JI ad</td><td>Go to the address stored at ad. Use it to return from JSR.</td></tr>
+          <tr class="byte2"><td class="bits">xxxx xxxx</td><td></td><td></td></tr>
           <tr class="grp"><td colspan="3">Bit operations with memory (2 bytes)</td></tr>
           <tr><td class="bits">1011 00RR</td><td class="asm">AND R, [ad]</td><td>AND R with the byte at address ad.</td></tr>
+          <tr class="byte2"><td class="bits">xxxx xxxx</td><td></td><td></td></tr>
           <tr><td class="bits">1011 01RR</td><td class="asm">OR R, [ad]</td><td>OR R with the byte at address ad.</td></tr>
+          <tr class="byte2"><td class="bits">xxxx xxxx</td><td></td><td></td></tr>
           <tr><td class="bits">1011 10RR</td><td class="asm">XOR R, [ad]</td><td>XOR R with the byte at address ad.</td></tr>
+          <tr class="byte2"><td class="bits">xxxx xxxx</td><td></td><td></td></tr>
           <tr><td class="bits">1011 11RR</td><td class="asm">SHL R, [ad]</td><td>Move the bits of R left by the byte at address ad.</td></tr>
+          <tr class="byte2"><td class="bits">xxxx xxxx</td><td></td><td></td></tr>
         </table>
       </div>
 
@@ -1956,28 +1974,18 @@ END</pre>
 `;
 
 document.getElementById('asm-help').innerHTML = `
-  <h4>ASM</h4>
-  <p>One instruction per line. Case does not matter.</p>
   <h4>Line</h4>
-  <pre>label: OP dst, src</pre>
-  <p><code>;</code> starts a comment.</p>
-  <h4>Operands</h4>
-  <p><code>A</code> <code>B</code> <code>C</code> <code>D</code>: a register<br>
-     <code>5</code>, <code>0x2A</code>, <code>0b101</code>, <code>'X'</code>: a number<br>
-     <code>[count]</code>, <code>[42]</code>: the byte at that address<br>
-     <code>[B]</code>: the byte at the address in B</p>
-  <h4>Example</h4>
-  <pre>  MOV A, 5
-  MOV B, [count]
-  ADD A, B
-  MOV [count], A
-  WINT
-  HALT
-count: SW 0</pre>
-  <h4>Notes</h4>
-  <p>Math and logic on two registers put the result in A.
-     Jumps test A. <code>SW</code> puts raw bytes in memory.
-     Tab completes a word. The REF tab lists every instruction.</p>
+  <pre>label:
+  OP dst, src
+; comment</pre>
+  <h4>Registers</h4>
+  <pre>A B C D</pre>
+  <h4>Numbers</h4>
+  <pre>5  0x2A  0b101  'X'</pre>
+  <h4>Memory</h4>
+  <pre>[42]  [label]  [B]</pre>
+  <h4>Data</h4>
+  <pre>name: SW 1, 2, 3</pre>
 `;
 
 // ============================================================
