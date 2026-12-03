@@ -93,24 +93,19 @@ scratch: SW 0
 
 The BDP-1 can be programmed three ways, from lowest-level to highest:
 
-* Punch cards: click holes to toggle individual bits of each byte
+* Hand coding: click the bit lights in memory to set each byte
 * Assembly: mnemonics and labels, run through the built-in assembler
 * ByteTran: a small Fortran-flavored HLL that compiles to BDP-1 assembly
 
 Each is documented below.
 
-## Punch Cards
+## Hand Coding
 
-The CARD tab presents a vertical, 32-byte punch card. 
+Click the bit lights of a byte in the MEMORY panel to flip that bit.
 
-Each row has eight clickable holes (bit 7 on the left, bit 0 on the right) 
+The REF tab shows each instruction with its bit pattern, hex value, and effect.
 
-Clicking a hole flips the corresponding bit.
-
-You can load the program into memory using the "Load Card" button below the card.
-
-Note that this is not how punch card programming worked in the era we mostly think of: only very early punch card
-systems used raw binary encodings.
+Execution starts at `0x00`.
 
 ## Assembly
 

@@ -226,6 +226,9 @@
   .reg-row.pc .name, .mem-row.pc .addr { color: #ffd84d; }
   .reg-row.pc .v, .mem-row.pc .v { color: #ffe680; }
   .reg-row.pc .asm, .mem-row.pc .asm { color: #ffd84d; }
+  /* two-byte instruction at PC: draw one box around both rows */
+  .mem-row.pc-top { box-shadow: inset 1px 0 0 #ffd84d, inset -1px 0 0 #ffd84d, inset 0 1px 0 #ffd84d; }
+  .mem-row.pc-bot { box-shadow: inset 1px 0 0 #ffd84d, inset -1px 0 0 #ffd84d, inset 0 -1px 0 #ffd84d; }
   /* peek: highlight a memory cell that something is pointing at (mouse hover) */
   .mem-row.peek {
     background: rgba(120, 200, 255, 0.18);
@@ -311,6 +314,27 @@
     font-size: 13px;
   }
 
+  /* ---------- Autocomplete ---------- */
+  .ac-list {
+    position: fixed;
+    z-index: 50;
+    margin: 0;
+    padding: 2px 0;
+    list-style: none;
+    background: #fff;
+    color: #111;
+    border: 1px solid var(--btn-bd);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    font-family: 'Cascadia Mono', 'Menlo', 'Courier New', monospace;
+    font-size: 13px;
+    max-height: 12em;
+    overflow-y: auto;
+  }
+  .ac-list li { padding: 1px 10px; cursor: pointer; white-space: nowrap; }
+  .ac-list li.on { background: #2f6fb5; color: #fff; }
+  .ac-list li .ac-kind { color: #888; font-size: 11px; margin-left: 10px; }
+  .ac-list li.on .ac-kind { color: #dde; }
+
   /* ---------- Program editor ---------- */
   textarea#program {
     width: 100%;
@@ -358,221 +382,33 @@
   .panel-title .tab:hover:not(.active) { background: #fff; }
   .tab-body[hidden] { display: none; }
 
-  /* ---------- Punch card view ---------- */
-  .card-body {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 10px;
+  /* ---------- Instruction reference view ---------- */
+  .ref-body {
     padding: 8px;
     overflow: auto;
     min-height: 0;
-  }
-  .punch-card {
-    background: #efdfa8;
-    color: #2b1a05;
-    border: 1px solid #8a6610;
-    padding: 10px 14px 12px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.22), inset 0 0 0 1px #e2c977;
-    font-family: 'Cascadia Mono', 'Menlo', 'Courier New', monospace;
     font-size: 12px;
-    width: 356px;
-    box-sizing: border-box;
-    justify-self: start;
-    position: relative;
-    overflow: hidden;
-    /* faint horizontal ruled lines like a real card form */
-    background-image:
-      linear-gradient(rgba(122, 88, 30, 0.06) 1px, transparent 1px);
-    background-size: 100% 24px;
-    background-position: 0 56px;
   }
-  /* Notched top-right corner — covers the corner with page color and
-     paints the diagonal border via the rotated square's bottom edge. */
-  .punch-card::after {
-    content: '';
-    position: absolute;
-    top: -22px;
-    right: -22px;
-    width: 44px;
-    height: 44px;
-    background: var(--bg);
-    transform: rotate(45deg);
-    border-bottom: 1px solid #8a6610;
-    pointer-events: none;
-  }
-  .card-brand {
-    text-align: center;
-    font-size: 9px;
-    letter-spacing: 0.22em;
-    color: #7a5818;
-    padding-bottom: 6px;
-    border-bottom: 1px dashed #b69b5d;
-    margin-bottom: 6px;
-    text-transform: uppercase;
-    /* leave room so the notched corner doesn't overlap the brand text */
-    padding-right: 36px;
-  }
-  .card-footer {
-    text-align: center;
-    font-size: 9px;
-    letter-spacing: 0.22em;
-    color: #7a5818;
-    margin-top: 8px;
-    padding-top: 6px;
-    border-top: 1px dashed #b69b5d;
-    text-transform: uppercase;
-  }
-  .card-header,
-  .punch-row {
-    display: grid;
-    /* fixed widths so toggling cells never reflows the row */
-    grid-template-columns: 3em 11.5em 10em;
-    gap: 12px;
-    align-items: end;
-    padding: 0 4px 6px;
-  }
-  .card-header {
-    border-bottom: 1px dashed #b69b5d;
-    margin-bottom: 4px;
+  .ref-key { margin: 0 0 6px; color: #555; }
+  .ref-table { border-collapse: collapse; width: 100%; }
+  .ref-table th {
+    text-align: left;
     font-size: 10px;
     letter-spacing: 0.1em;
-    color: #6b5320;
     text-transform: uppercase;
+    color: #555;
+    border-bottom: 1px solid var(--btn-bd);
+    padding: 2px 8px 2px 0;
   }
-  .card-bits-h {
-    display: inline-flex;
-    gap: 3px;
-    align-items: end;
-  }
-  .card-bits-h .bit-col {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    width: 12px;
-    line-height: 1;
-  }
-  .card-bits-h .bit-col small {
-    font-size: 7px;
-    color: #9a7530;
-    letter-spacing: 0;
-    margin-top: 1px;
-  }
-  .card-bits-h .bits-gap { width: 5px; display: inline-block; }
-  .card-note-h { font-style: italic; }
-  .punch-row {
-    align-items: center;
-    padding: 1px 4px;
-  }
-  .punch-row .paddr {
-    color: #6b5320;
-    font-size: 11px;
-  }
-  .punch-holes { display: inline-flex; gap: 3px; align-items: center; }
-  .punch-holes .gap { display: inline-block; width: 5px; }
-  .hole {
-    width: 12px; height: 18px;
-    border: 1px solid #b69257;
-    border-radius: 5px;
-    background: #faf0d2;
-    cursor: pointer;
-    box-sizing: border-box;
-    transition: background 60ms;
-    position: relative;
-  }
-  .hole:hover { border-color: #5a3812; }
-  .hole.on {
-    background: #2a1500;
-    border-color: #1a0d00;
-    box-shadow: inset 0 1px 2px rgba(0,0,0,0.55);
-  }
-  /* subtle "punched" highlight along the top edge */
-  .hole.on::after {
-    content: '';
-    position: absolute;
-    top: 0; left: 1px; right: 1px;
-    height: 2px;
-    background: rgba(255, 220, 150, 0.18);
-    border-radius: 5px 5px 0 0;
-    pointer-events: none;
-  }
-  .punch-note {
-    font-family: 'Marker Felt', 'Bradley Hand', 'Comic Sans MS', cursive;
-    font-size: 14px;
-    color: #2a5cb8;
-    line-height: 1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  /* operand bytes get a different "data" treatment */
-  .punch-note.operand {
-    color: #7a5818;
-    font-style: italic;
-    cursor: help;
-  }
-  /* row hover-highlighted because something points at it */
-  .punch-row.peek {
-    background: rgba(220, 170, 50, 0.32);
-    box-shadow: inset 0 0 0 1px #8a6610;
-  }
-  .card-controls {
-    display: flex;
-    gap: 6px;
-    margin-top: 10px;
+  .ref-table td { padding: 1px 8px 1px 0; vertical-align: top; }
+  .ref-table td.bits, .ref-table td.asm { white-space: nowrap; }
+  .ref-table tr.grp td {
     padding-top: 8px;
-    border-top: 1px dashed #b69b5d;
-  }
-  .card-controls button {
-    background: #fff8e0;
-    color: #2b1a05;
-    border: 1px solid #8a6610;
-    font-family: inherit;
-    font-size: 12px;
-    padding: 3px 10px;
-    cursor: pointer;
-    letter-spacing: 0.05em;
-  }
-  .card-controls button:hover { background: #fff; }
-  .card-controls button:active { background: #e8d59a; }
-
-  /* Cheat-sheet (stapled reference card) */
-  .cheat-sheet {
-    background: #efdfa8;
-    color: #2b1a05;
-    border: 1px solid #8a6610;
-    padding: 8px 10px;
-    font-family: 'Cascadia Mono', 'Menlo', 'Courier New', monospace;
     font-size: 10px;
-    min-width: 11.5em;
-    align-self: start;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.22), inset 0 0 0 1px #e2c977;
-  }
-  .cheat-brand, .cheat-footer {
-    text-align: center;
-    font-size: 8px;
-    letter-spacing: 0.18em;
-    color: #7a5818;
-    text-transform: uppercase;
-    padding: 2px 0;
-    line-height: 1.4;
-  }
-  .cheat-brand { border-bottom: 1px dashed #b69b5d; margin-bottom: 6px; }
-  .cheat-footer { border-top: 1px dashed #b69b5d; margin-top: 6px; }
-  .cheat-sheet h4 {
-    margin: 5px 0 1px;
-    font-size: 9px;
     letter-spacing: 0.1em;
-    color: #6b5320;
     text-transform: uppercase;
-    font-weight: 700;
+    color: #888;
   }
-  .cheat-sheet h4:first-of-type { margin-top: 0; }
-  .cheat-sheet table { border-collapse: collapse; width: auto; }
-  .cheat-sheet td { padding: 0 4px 0 0; vertical-align: top; white-space: nowrap; }
-  .cheat-sheet td.bits { color: #8a6610; font-size: 9px; }
-  /* the vertical R-encoding key at the bottom */
-  .cheat-regkey { display: inline-grid; grid-template-columns: auto auto; gap: 0 6px; font-size: 9px; }
-  .cheat-regkey .lab { color: #8a6610; }
 
   /* ---------- HLL (ByteTran) tab ---------- */
   .hll-body {
@@ -589,6 +425,9 @@
     min-height: 0;
   }
   .hll-pane { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  /* The output pane is fixed-height so a compile error (short text) doesn't
+     resize it and shift the editor above. */
+  .hll-edit > .hll-pane:nth-of-type(2) { flex: 0 0 auto; }
   .hll-label {
     font-size: 10px;
     letter-spacing: 0.1em;
@@ -607,8 +446,7 @@
     resize: none;
   }
   .hll-out {
-    flex: 1;
-    min-height: 0;
+    flex: 0 0 10em;
     overflow: auto;
     margin: 0;
     background: #111;
@@ -652,6 +490,12 @@
 
   ::selection { background: #ffd84d; color: #000; }
 
+  /* Narrow desktop: hide the ByteTran guide so the editor has room. */
+  @media (min-width: 901px) and (max-width: 1200px) {
+    .hll-help { display: none; }
+    .hll-body { grid-template-columns: 1fr; }
+  }
+
   /* ---------- Mobile / narrow screens ---------- */
   @media (max-width: 900px) {
     body {
@@ -674,16 +518,15 @@
     .screen-wrap { padding: 6px; }
     canvas#screen { width: 100% !important; height: auto !important; max-width: 320px; aspect-ratio: 1 / 1; }
     #memory { max-height: 60vh; overflow: auto; }
-    .card-body, .hll-body {
+    .hll-body {
       grid-template-columns: 1fr;
     }
-    .cheat, .hll-help {
+    .hll-help {
       min-width: 0;
       max-width: none;
       width: 100%;
       box-sizing: border-box;
     }
-    .punch-card { margin: 0 auto; }
     textarea#program, #hll-src { min-height: 240px; }
     .hll-out { min-height: 160px; }
     .reg-row, .mem-row {
@@ -747,15 +590,15 @@
       <div class="panel-title">
         PROGRAM
         <span class="tabs">
-          <button class="tab active" data-tab="card">CARD</button>
-          <button class="tab" data-tab="asm">ASM</button>
+          <button class="tab" data-tab="ref">REF</button>
+          <button class="tab active" data-tab="asm">ASM</button>
           <button class="tab" data-tab="hll">ByteTran</button>
         </span>
         <a class="panel-title-link" href="https://github.com/msu/bdp/blob/master/README.md" target="_blank" rel="noopener">README</a>
       </div>
 
       <!-- ASM mode -->
-      <div class="panel-body tab-body" data-tab="asm" hidden>
+      <div class="panel-body tab-body" data-tab="asm">
         <textarea id="program" spellcheck="false"></textarea>
         <div class="ed-controls">
           <button id="btn-assemble">ASSEMBLE &amp; LOAD</button>
@@ -772,33 +615,61 @@
         <div class="err" id="asm-err"></div>
       </div>
 
-      <!-- CARD mode: punch card + cheat sheet -->
-      <div class="tab-body card-body" data-tab="card">
-        <div class="punch-card">
-          <div class="card-brand">M S U &nbsp;&middot;&nbsp; BDP-1 PROGRAM CARD &nbsp;&middot;&nbsp; FORM 8-BIT</div>
-          <div class="card-header">
-            <span class="card-addr-h">ADDR</span>
-            <span class="card-bits-h">
-              <span class="bit-col">7<small>128</small></span>
-              <span class="bit-col">6<small>64</small></span>
-              <span class="bit-col">5<small>32</small></span>
-              <span class="bit-col">4<small>16</small></span>
-              <span class="bits-gap"></span>
-              <span class="bit-col">3<small>8</small></span>
-              <span class="bit-col">2<small>4</small></span>
-              <span class="bit-col">1<small>2</small></span>
-              <span class="bit-col">0<small>1</small></span>
-            </span>
-            <span class="card-note-h">decoded</span>
-          </div>
-          <div id="punch-rows"></div>
-          <div class="card-controls">
-            <button id="btn-load-card">LOAD CARD</button>
-            <button id="btn-clear-card">NEW CARD</button>
-          </div>
-          <div class="card-footer">DO NOT FOLD, SPINDLE, OR MUTILATE</div>
-        </div>
-        <div class="cheat-sheet" id="cheat-sheet"></div>
+      <!-- REF mode: instruction reference for hand coding in memory -->
+      <div class="tab-body ref-body" data-tab="ref" hidden>
+        <p class="ref-key">Register codes in R, S, D, P: 00 = A, 01 = B, 10 = C, 11 = D. ad = address, n = number.</p>
+        <table class="ref-table">
+          <tr><th>Binary</th><th>Instruction</th><th>Explanation</th></tr>
+          <tr class="grp"><td colspan="3">System (1 byte)</td></tr>
+          <tr><td class="bits">0000 0000</td><td class="asm">HALT</td><td>Stop the program.</td></tr>
+          <tr><td class="bits">0000 0001</td><td class="asm">WINT</td><td>Print the number in A.</td></tr>
+          <tr><td class="bits">0000 0010</td><td class="asm">RINT</td><td>Ask for a number. Put it in A.</td></tr>
+          <tr><td class="bits">0000 10RR</td><td class="asm">RAND R</td><td>Put a random number in R.</td></tr>
+          <tr><td class="bits">0000 1111</td><td class="asm">NOOP</td><td>Do nothing.</td></tr>
+          <tr class="grp"><td colspan="3">Graphics (1 byte)</td></tr>
+          <tr><td class="bits">0001 0000</td><td class="asm">CLEAR</td><td>Make all pixels black.</td></tr>
+          <tr><td class="bits">0001 0001</td><td class="asm">PLOT</td><td>Color the pixel at column B, row C with the color in D.</td></tr>
+          <tr class="grp"><td colspan="3">Copy between registers (1 byte)</td></tr>
+          <tr><td class="bits">0010 SSDD</td><td class="asm">MOV D, S</td><td>Copy register S into register D.</td></tr>
+          <tr><td class="bits">0011 PPDD</td><td class="asm">MOV D, [P]</td><td>P holds an address. Copy the byte at that address into D.</td></tr>
+          <tr><td class="bits">0100 PPSS</td><td class="asm">MOV [P], S</td><td>P holds an address. Copy S into the byte at that address.</td></tr>
+          <tr class="grp"><td colspan="3">Math on A (1 byte)</td></tr>
+          <tr><td class="bits">0101 00RR</td><td class="asm">ADD A, R</td><td>Add R to A.</td></tr>
+          <tr><td class="bits">0101 01RR</td><td class="asm">SUB A, R</td><td>Subtract R from A.</td></tr>
+          <tr><td class="bits">0101 10RR</td><td class="asm">MUL A, R</td><td>Multiply A by R.</td></tr>
+          <tr><td class="bits">0101 11RR</td><td class="asm">DIV A, R</td><td>Divide A by R. The remainder is lost. Divide by 0 gives 0.</td></tr>
+          <tr class="grp"><td colspan="3">Change one register (1 byte)</td></tr>
+          <tr><td class="bits">0110 00RR</td><td class="asm">INC R</td><td>Add 1 to R.</td></tr>
+          <tr><td class="bits">0110 01RR</td><td class="asm">DEC R</td><td>Subtract 1 from R.</td></tr>
+          <tr><td class="bits">0110 10RR</td><td class="asm">NEG R</td><td>Change the sign of R (5 becomes -5).</td></tr>
+          <tr><td class="bits">0110 11RR</td><td class="asm">ZERO R</td><td>Set R to 0.</td></tr>
+          <tr class="grp"><td colspan="3">Bit operations on A (1 byte)</td></tr>
+          <tr><td class="bits">0111 00RR</td><td class="asm">AND A, R</td><td>Keep a bit in A only if it is also 1 in R.</td></tr>
+          <tr><td class="bits">0111 01RR</td><td class="asm">OR A, R</td><td>Set a bit in A if it is 1 in A or in R.</td></tr>
+          <tr><td class="bits">0111 10RR</td><td class="asm">XOR A, R</td><td>Flip each bit of A where R has a 1.</td></tr>
+          <tr><td class="bits">0111 11RR</td><td class="asm">SHL A, R</td><td>Move the bits of A left by R places. Each place doubles A.</td></tr>
+          <tr class="grp"><td colspan="3">Load and store (2 bytes)</td></tr>
+          <tr><td class="bits">1000 00RR</td><td class="asm">MOV R, [ad]</td><td>Copy the byte at address ad into R.</td></tr>
+          <tr><td class="bits">1000 01RR</td><td class="asm">MOV R, n</td><td>Put the number n into R.</td></tr>
+          <tr><td class="bits">1000 10RR</td><td class="asm">MOV [ad], R</td><td>Copy R into the byte at address ad.</td></tr>
+          <tr class="grp"><td colspan="3">Math with memory (2 bytes)</td></tr>
+          <tr><td class="bits">1001 00RR</td><td class="asm">ADD R, [ad]</td><td>Add the byte at address ad to R.</td></tr>
+          <tr><td class="bits">1001 01RR</td><td class="asm">SUB R, [ad]</td><td>Subtract the byte at address ad from R.</td></tr>
+          <tr><td class="bits">1001 10RR</td><td class="asm">MUL R, [ad]</td><td>Multiply R by the byte at address ad.</td></tr>
+          <tr><td class="bits">1001 11RR</td><td class="asm">DIV R, [ad]</td><td>Divide R by the byte at address ad. Divide by 0 gives 0.</td></tr>
+          <tr class="grp"><td colspan="3">Jumps (2 bytes)</td></tr>
+          <tr><td class="bits">1010 0000</td><td class="asm">JMP ad</td><td>Go to address ad.</td></tr>
+          <tr><td class="bits">1010 0001</td><td class="asm">JZ ad</td><td>Go to address ad if A is 0.</td></tr>
+          <tr><td class="bits">1010 0010</td><td class="asm">JP ad</td><td>Go to address ad if A is positive (1 to 127).</td></tr>
+          <tr><td class="bits">1010 0011</td><td class="asm">JN ad</td><td>Go to address ad if A is negative (128 to 255).</td></tr>
+          <tr><td class="bits">1010 0100</td><td class="asm">JSR ad</td><td>Call a subroutine. Save the return address at ad. Go to ad + 1.</td></tr>
+          <tr><td class="bits">1010 0101</td><td class="asm">JI ad</td><td>Go to the address stored at ad. Use it to return from JSR.</td></tr>
+          <tr class="grp"><td colspan="3">Bit operations with memory (2 bytes)</td></tr>
+          <tr><td class="bits">1011 00RR</td><td class="asm">AND R, [ad]</td><td>AND R with the byte at address ad.</td></tr>
+          <tr><td class="bits">1011 01RR</td><td class="asm">OR R, [ad]</td><td>OR R with the byte at address ad.</td></tr>
+          <tr><td class="bits">1011 10RR</td><td class="asm">XOR R, [ad]</td><td>XOR R with the byte at address ad.</td></tr>
+          <tr><td class="bits">1011 11RR</td><td class="asm">SHL R, [ad]</td><td>Move the bits of R left by the byte at address ad.</td></tr>
+        </table>
       </div>
 
       <!-- ByteTran mode -->
@@ -1108,7 +979,13 @@ function makeRow(rowClass, labelText, labelClass, getValue, setValue, getAsm) {
 
   return {
     row, update,
-    setPC(p) { row.classList.toggle('pc', p); },
+    // part: null (not PC), 'op' (opcode byte), 'arg' (operand byte of a
+    // two-byte instruction). joined: the two bytes sit in adjacent rows.
+    setPC(part, joined) {
+      row.classList.toggle('pc', part !== null);
+      row.classList.toggle('pc-top', joined && part === 'op');
+      row.classList.toggle('pc-bot', joined && part === 'arg');
+    },
     // For IR: hide hex/dec, expand ASM column to the right.
     asmOnly() { row.classList.add('asm-only'); },
   };
@@ -1167,7 +1044,7 @@ for (let a = 0; a < MEM_SIZE; a++) {
     'addr',
     () => state.mem[a],
     v => state.mem[a] = v,
-    () => disasmByte(state.mem[a], state.mem[(a + 1) & 0xFF]));
+    () => memIsOperand[a] ? '' : disasmByte(state.mem[a], state.mem[(a + 1) & 0xFF]));
   // Clicking the address label sets PC to this row — IR/DR follow automatically.
   const addrSpan = r.row.querySelector('.addr');
   addrSpan.style.cursor = 'pointer';
@@ -1240,13 +1117,30 @@ function showSplash() {
 const statusLabel = document.getElementById('status');
 const outputEl = document.getElementById('output');
 
+// memIsOperand[a] is true if byte a is the second byte of a two-byte
+// instruction. Decode from 0x00, then make sure the bytes at PC decode as
+// an instruction even if PC landed in the middle of that sweep.
+const memIsOperand = new Array(MEM_SIZE).fill(false);
+function markOperands() {
+  memIsOperand.fill(false);
+  for (let a = 0; a < MEM_SIZE; a++) {
+    if ((state.mem[a] & 0x80) && a + 1 < MEM_SIZE) memIsOperand[++a] = true;
+  }
+  memIsOperand[state.pc] = false;
+  if (state.mem[state.pc] & 0x80) memIsOperand[(state.pc + 1) & 0xFF] = true;
+}
+
 let lastPCShown = -1;
 function refresh() {
+  markOperands();
   for (const r of regRows) r.update();
   for (const r of specialRows) r.update();
+  // A two-byte instruction (top bit set) highlights both of its bytes.
+  const pcArg = (state.mem[state.pc] & 0x80) ? (state.pc + 1) & 0xFF : -1;
+  const joined = pcArg === state.pc + 1;
   for (let a = 0; a < MEM_SIZE; a++) {
     memRows[a].update();
-    memRows[a].setPC(a === state.pc);
+    memRows[a].setPC(a === state.pc ? 'op' : a === pcArg ? 'arg' : null, joined);
   }
   outputEl.textContent = state.output;
   drawScreen();
@@ -1713,205 +1607,6 @@ document.querySelectorAll('.panel-title .tab').forEach(btn => {
   });
 });
 
-// ============================================================
-// PUNCH CARD VIEW
-// ============================================================
-// The card is an independent buffer of bytes you "punch". Nothing in
-// the machine reads from it until you press LOAD CARD, which copies the
-// buffer into memory starting at 0x00.
-const CARD_BYTES = 32;
-const cardBytes = new Uint8Array(CARD_BYTES);
-const punchRoot = document.getElementById('punch-rows');
-const punchRows = [];
-
-function makePunchRow(addr) {
-  const row = document.createElement('div');
-  row.className = 'punch-row';
-
-  const a = document.createElement('span');
-  a.className = 'paddr';
-  a.textContent = '0x' + addr.toString(16).toUpperCase().padStart(2, '0');
-  row.appendChild(a);
-
-  const holes = document.createElement('span');
-  holes.className = 'punch-holes';
-  const holeEls = [];
-  for (let bit = 7; bit >= 0; bit--) {
-    const h = document.createElement('span');
-    h.className = 'hole';
-    h.tabIndex = 0;
-    h.addEventListener('click', () => {
-      cardBytes[addr] ^= (1 << bit);
-      // Toggling can change whether the *next* byte is an operand;
-      // recompute the full annotation so neighboring rows update too.
-      updateCard();
-    });
-    holes.appendChild(h);
-    holeEls.push({el: h, bit});
-    if (bit === 4) {
-      const g = document.createElement('span');
-      g.className = 'gap';
-      holes.appendChild(g);
-    }
-  }
-  row.appendChild(holes);
-
-  const note = document.createElement('span');
-  note.className = 'punch-note';
-  // Hover on an operand note highlights the row at the byte's value.
-  note.addEventListener('mouseenter', () => {
-    const t = note.dataset.target;
-    if (t !== undefined) peekCard(parseInt(t, 10));
-  });
-  note.addEventListener('mouseleave', () => peekCard(null));
-  row.appendChild(note);
-
-  function update(asOperand) {
-    const v = cardBytes[addr] & 0xFF;
-    for (const {el, bit} of holeEls) {
-      el.classList.toggle('on', !!(v & (1 << bit)));
-    }
-    if (asOperand) {
-      note.textContent = '→ 0x' + v.toString(16).toUpperCase().padStart(2, '0');
-      note.dataset.target = v;
-      note.classList.add('operand');
-    } else {
-      note.textContent = disasmByte(v, cardBytes[(addr + 1) & (CARD_BYTES - 1)]);
-      delete note.dataset.target;
-      note.classList.remove('operand');
-    }
-  }
-  return { row, update };
-}
-
-for (let a = 0; a < CARD_BYTES; a++) {
-  const r = makePunchRow(a);
-  punchRoot.appendChild(r.row);
-  punchRows.push(r);
-}
-
-// Hover-highlight for a card row pointed at by an operand value.
-let peekedCardAddr = null;
-function peekCard(addr) {
-  if (peekedCardAddr !== null && punchRows[peekedCardAddr]) {
-    punchRows[peekedCardAddr].row.classList.remove('peek');
-  }
-  peekedCardAddr = (addr !== null && addr >= 0 && addr < CARD_BYTES) ? addr : null;
-  if (peekedCardAddr !== null) {
-    punchRows[peekedCardAddr].row.classList.add('peek');
-  }
-}
-
-function updateCard() {
-  // Walk the byte stream and mark which bytes are operands of a multi-byte
-  // instruction (MSB of top nibble = 1).
-  const isOperand = new Array(CARD_BYTES).fill(false);
-  let i = 0;
-  while (i < CARD_BYTES) {
-    const isDouble = (cardBytes[i] & 0x80) !== 0;
-    if (isDouble && i + 1 < CARD_BYTES) {
-      isOperand[i + 1] = true;
-      i += 2;
-    } else {
-      i += 1;
-    }
-  }
-  for (let a = 0; a < CARD_BYTES; a++) {
-    punchRows[a].update(isOperand[a]);
-  }
-}
-
-document.getElementById('btn-load-card').addEventListener('click', () => {
-  loadBytes(Array.from(cardBytes));
-});
-document.getElementById('btn-clear-card').addEventListener('click', () => {
-  cardBytes.fill(0);
-  updateCard();
-});
-
-// ============================================================
-// CHEAT SHEET (instruction-set reference)
-// ============================================================
-document.getElementById('cheat-sheet').innerHTML = `
-  <div class="cheat-brand">M S U &middot; OP CODE KEY<br>FORM REF-8</div>
-  <h4>SYS &middot; 0000</h4>
-  <table>
-    <tr><td class="bits">0000</td><td>HALT</td></tr>
-    <tr><td class="bits">0001</td><td>WINT</td></tr>
-    <tr><td class="bits">0010</td><td>RINT</td></tr>
-    <tr><td class="bits">10RR</td><td>RAND&nbsp;R</td></tr>
-    <tr><td class="bits">1111</td><td>NOOP</td></tr>
-  </table>
-  <h4>GFX &middot; 0001</h4>
-  <table>
-    <tr><td class="bits">0000</td><td>CLEAR</td></tr>
-    <tr><td class="bits">0001</td><td>PLOT</td></tr>
-  </table>
-  <h4>MOV &middot; 0010-0100</h4>
-  <table>
-    <tr><td class="bits">0010 SD</td><td>D,S</td></tr>
-    <tr><td class="bits">0011 PD</td><td>D,[P]</td></tr>
-    <tr><td class="bits">0100 PS</td><td>[P],S</td></tr>
-  </table>
-  <h4>RMATH &middot; 0101</h4>
-  <table>
-    <tr><td class="bits">00R</td><td>ADD&nbsp;A,R</td></tr>
-    <tr><td class="bits">01R</td><td>SUB&nbsp;A,R</td></tr>
-    <tr><td class="bits">10R</td><td>MUL&nbsp;A,R</td></tr>
-    <tr><td class="bits">11R</td><td>DIV&nbsp;A,R</td></tr>
-  </table>
-  <h4>RUNARY &middot; 0110</h4>
-  <table>
-    <tr><td class="bits">00R</td><td>INC&nbsp;R</td></tr>
-    <tr><td class="bits">01R</td><td>DEC&nbsp;R</td></tr>
-    <tr><td class="bits">10R</td><td>NEG&nbsp;R</td></tr>
-    <tr><td class="bits">11R</td><td>ZERO&nbsp;R</td></tr>
-  </table>
-  <h4>RLOGIC &middot; 0111</h4>
-  <table>
-    <tr><td class="bits">00R</td><td>AND&nbsp;A,R</td></tr>
-    <tr><td class="bits">01R</td><td>OR&nbsp;&nbsp;A,R</td></tr>
-    <tr><td class="bits">10R</td><td>XOR&nbsp;A,R</td></tr>
-    <tr><td class="bits">11R</td><td>SHL&nbsp;A,R</td></tr>
-  </table>
-  <h4>MEM &middot; 1000 + ad</h4>
-  <table>
-    <tr><td class="bits">00R</td><td>R,[ad]</td></tr>
-    <tr><td class="bits">01R</td><td>R,imm</td></tr>
-    <tr><td class="bits">10R</td><td>[ad],R</td></tr>
-  </table>
-  <h4>MMATH &middot; 1001 + ad</h4>
-  <table>
-    <tr><td class="bits">00R</td><td>ADD&nbsp;R,[ad]</td></tr>
-    <tr><td class="bits">01R</td><td>SUB&nbsp;R,[ad]</td></tr>
-    <tr><td class="bits">10R</td><td>MUL&nbsp;R,[ad]</td></tr>
-    <tr><td class="bits">11R</td><td>DIV&nbsp;R,[ad]</td></tr>
-  </table>
-  <h4>JUMP &middot; 1010 + ad</h4>
-  <table>
-    <tr><td class="bits">0000</td><td>JMP</td></tr>
-    <tr><td class="bits">0001</td><td>JZ</td></tr>
-    <tr><td class="bits">0010</td><td>JP</td></tr>
-    <tr><td class="bits">0011</td><td>JN</td></tr>
-    <tr><td class="bits">0100</td><td>JSR</td></tr>
-    <tr><td class="bits">0101</td><td>JI</td></tr>
-  </table>
-  <h4>LOGIC &middot; 1011 + ad</h4>
-  <table>
-    <tr><td class="bits">00R</td><td>AND&nbsp;R,[ad]</td></tr>
-    <tr><td class="bits">01R</td><td>OR&nbsp;&nbsp;R,[ad]</td></tr>
-    <tr><td class="bits">10R</td><td>XOR&nbsp;R,[ad]</td></tr>
-    <tr><td class="bits">11R</td><td>SHL&nbsp;R,[ad]</td></tr>
-  </table>
-  <h4>REGISTER R</h4>
-  <span class="cheat-regkey">
-    <span class="lab">00</span><span>A</span>
-    <span class="lab">01</span><span>B</span>
-    <span class="lab">10</span><span>C</span>
-    <span class="lab">11</span><span>D</span>
-  </span>
-  <div class="cheat-footer">PRINTED IN BOZEMAN<br>REV 1 &middot; KEEP CARD CLEAN</div>
-`;
 
 // ============================================================
 // BYTETRAN COMPILER
@@ -2251,12 +1946,136 @@ END</pre>
 `;
 
 // ============================================================
+// AUTOCOMPLETE
+// ============================================================
+// A list of words under the caret as you type. Tab puts in the top word.
+// Up and Down pick a word, then Tab or Enter puts it in. Escape closes the list.
+// Enter with no pick closes the list and starts a new line as usual.
+// words(text, before) returns [{word, kind}]. before is the line up to the word.
+function autocomplete(ta, words) {
+  const list = document.createElement('ul');
+  list.className = 'ac-list';
+  list.hidden = true;
+  document.body.appendChild(list);
+  let items = [], sel = 0, start = 0, moved = false;
+
+  // The pixel position of the caret: copy the text up to the caret into a
+  // hidden div with the same font and width, then measure a marker span.
+  function caretXY() {
+    const cs = getComputedStyle(ta);
+    const div = document.createElement('div');
+    for (const k of ['fontFamily', 'fontSize', 'lineHeight', 'letterSpacing', 'padding',
+                     'border', 'boxSizing', 'width', 'whiteSpace', 'wordBreak', 'tabSize']) {
+      div.style[k] = cs[k];
+    }
+    div.style.position = 'absolute';
+    div.style.visibility = 'hidden';
+    div.style.whiteSpace = 'pre-wrap';
+    div.style.overflowWrap = 'break-word';
+    div.textContent = ta.value.slice(0, ta.selectionStart);
+    const mark = document.createElement('span');
+    mark.textContent = '​';
+    div.appendChild(mark);
+    document.body.appendChild(div);
+    const r = ta.getBoundingClientRect();
+    const x = r.left + mark.offsetLeft - ta.scrollLeft;
+    const y = r.top + mark.offsetTop + mark.offsetHeight - ta.scrollTop;
+    div.remove();
+    return {x, y};
+  }
+
+  function close() { list.hidden = true; items = []; }
+
+  function show() {
+    list.innerHTML = '';
+    items.forEach((it, i) => {
+      const li = document.createElement('li');
+      li.className = i === sel ? 'on' : '';
+      li.textContent = it.word;
+      const k = document.createElement('span');
+      k.className = 'ac-kind';
+      k.textContent = it.kind;
+      li.appendChild(k);
+      li.addEventListener('mousedown', e => { e.preventDefault(); sel = i; accept(); });
+      list.appendChild(li);
+    });
+    const {x, y} = caretXY();
+    list.style.left = x + 'px';
+    list.style.top = (y + 2) + 'px';
+    list.hidden = false;
+    list.children[sel]?.scrollIntoView({block: 'nearest'});
+  }
+
+  function update() {
+    const pos = ta.selectionStart;
+    const m = ta.value.slice(0, pos).match(/[A-Za-z_][A-Za-z0-9_]*$/);
+    if (!m || ta.selectionEnd !== pos) return close();
+    // Do not complete inside a comment
+    const line = ta.value.slice(ta.value.lastIndexOf('\n', pos - 1) + 1, pos);
+    if (/;|!(?!=)/.test(line.slice(0, line.length - m[0].length))) return close();
+    const pre = m[0].toUpperCase();
+    start = pos - m[0].length;
+    const seen = new Set();
+    items = words(ta.value, line.slice(0, line.length - m[0].length)).filter(it => {
+      const w = it.word.toUpperCase();
+      if (!w.startsWith(pre) || w === pre || seen.has(w)) return false;
+      seen.add(w);
+      return true;
+    });
+    if (!items.length) return close();
+    sel = 0;
+    moved = false;
+    show();
+  }
+
+  function accept() {
+    const it = items[sel];
+    if (!it) return;
+    const end = ta.selectionStart;
+    ta.setRangeText(it.word, start, end, 'end');
+    close();
+    ta.dispatchEvent(new Event('input'));
+    close();
+  }
+
+  ta.addEventListener('input', e => { if (e.isTrusted) update(); });
+  ta.addEventListener('keydown', e => {
+    if (list.hidden) {
+      if (e.key === ' ' && e.ctrlKey) { e.preventDefault(); update(); }
+      return;
+    }
+    if (e.key === 'ArrowDown') { sel = (sel + 1) % items.length; moved = true; show(); }
+    else if (e.key === 'ArrowUp') { sel = (sel - 1 + items.length) % items.length; moved = true; show(); }
+    else if (e.key === 'Tab' || (e.key === 'Enter' && moved)) { accept(); }
+    else if (e.key === 'Enter' || e.key === 'Escape') { close(); if (e.key === 'Enter') return; }
+    else return;
+    e.preventDefault();
+  });
+  ta.addEventListener('blur', close);
+  ta.addEventListener('scroll', close);
+  ta.addEventListener('click', close);
+}
+
+// ASM: a mnemonic at the start of a line or after a label, else a label in the program
+autocomplete(document.getElementById('program'), (text, before) =>
+  /^\s*([A-Za-z_][A-Za-z0-9_]*:\s*)?$/.test(before)
+    ? [...Object.keys(ASM), 'SW'].map(word => ({word, kind: 'op'}))
+    : [...text.matchAll(/^\s*([A-Za-z_][A-Za-z0-9_]*):/gm)].map(m => ({word: m[1], kind: 'label'})));
+
+// ByteTran: the keywords, then the variables in the program
+autocomplete(hllSrcEl, text => [
+  ...[...BT_KEYWORDS].map(word => ({word, kind: 'keyword'})),
+  ...[...text.replace(/!(?!=).*/g, '').matchAll(/\b([A-Z][A-Z0-9]*)\s*=(?!=)/g)]
+    .filter(m => !BT_KEYWORDS.has(m[1]))
+    .map(m => ({word: m[1], kind: 'variable'})),
+]);
+
+// ============================================================
 // INIT
 // ============================================================
-document.getElementById('program').value = EXAMPLES['rand-pixels'];
+document.getElementById('program').value = '';
 document.getElementById('hll-src').value = HLL_EXAMPLES['bt-count'];
 hllRecompile();
-updateCard();
 showSplash();
 refresh();
 </script>
